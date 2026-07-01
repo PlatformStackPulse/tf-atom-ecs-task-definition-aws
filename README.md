@@ -3,9 +3,46 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-ecs-task-definition-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-ecs-task-definition-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+A tf-label-standard Terraform atom that provisions a single AWS ECS task definition for Fargate or EC2 launch types, with configurable container definitions and full context/naming inheritance.
 
-ECS task definition for Fargate or EC2 launch types with configurable container definitions.
+## Features
+
+- **ECS task definition** (`aws_ecs_task_definition`) parameterised for FARGATE or EC2 launch types.
+- **Configurable compute** — `cpu`, `memory`, and `network_mode` inputs with Fargate-friendly defaults (`256`/`512`/`awsvpc`).
+- **Container definitions** passed as validated JSON (`can(jsondecode(...))` guard).
+- **Optional IAM wiring** — `execution_role_arn` and `task_role_arn` inputs.
+- **Runtime platform** — optional `operating_system_family` / `cpu_architecture` block (e.g. ARM64, Windows).
+- **tf-label naming** — `family` derives from the tf-label `id`; consistent tags across the fleet.
+- **Toggle-able** — `enabled = false` provisions nothing (count-gated resource).
+
+## Usage
+
+```hcl
+module "task_definition" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-ecs-task-definition-aws.git?ref=v1.0.0"
+
+  namespace = "eg"
+  stage     = "prod"
+  name      = "api"
+
+  container_definitions = jsonencode([
+    {
+      name      = "app"
+      image     = "public.ecr.aws/nginx/nginx:latest"
+      essential = true
+      portMappings = [
+        { containerPort = 80, hostPort = 80, protocol = "tcp" }
+      ]
+    }
+  ])
+
+  cpu    = "512"
+  memory = "1024"
+
+  execution_role_arn = "arn:aws:iam::123456789012:role/eg-prod-api-exec"
+  task_role_arn      = "arn:aws:iam::123456789012:role/eg-prod-api-task"
+}
+```
 
 ## Module Documentation
 
@@ -74,3 +111,22 @@ ECS task definition for Fargate or EC2 launch types with configurable container 
 | <a name="output_family"></a> [family](#output\_family) | Family of the task definition |
 | <a name="output_revision"></a> [revision](#output\_revision) | Revision number |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests live in `tests/unit/` and use a mock AWS provider (no AWS
+credentials or real API calls required). They assert on plan-known values —
+the tf-label `id`, resource count, and input pass-throughs — and cover both
+the enabled and disabled (`enabled = false`) paths.
+
+```bash
+# Run unit tests
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# Or via the Makefile
+make test-unit
+```
+
+Integration tests (if present, under `tests/integration/`) require AWS
+credentials and run with `terraform test -test-directory=tests/integration`.
