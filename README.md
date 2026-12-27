@@ -25,7 +25,7 @@ A tf-label-standard Terraform atom that provisions a single AWS ECS task definit
 
 ```hcl
 module "task_definition" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-ecs-task-definition-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-ecs-task-definition-aws.git?ref=v1.2.0"
 
   namespace = "eg"
   stage     = "prod"
